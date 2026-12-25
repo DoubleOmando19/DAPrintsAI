@@ -19,7 +19,7 @@
       "stars": 4,
       "count": 127
     },
-    "priceCents": 0
+    "priceCents": 199
   },
   {
     "id": "83d4ca15-0f35-48f5-b7a3-1ea210004f2e",
@@ -451,17 +451,6 @@
     "priceCents": 199
   },
   {
-    "id": "aaa65ef3-8d6f-4eb3-bc9b-a6ea49047d8f",
-    "image": "images/products/Pinktree.png",
-    "image1": "/images/New Project picz PDF/Pinktree.pdf",
-    "name": "AI Artwork - Pinktree",
-    "rating": {
-      "stars": 4.5,
-      "count": 1045
-    },
-    "priceCents": 199
-  },
-  {
     "id": "bc2847e9-5323-403f-b7cf-57fde044a955",
     "image": "images/products/Airplanes.png",
     "image1": "/images/New Project picz PDF/Airplanes.pdf",
@@ -485,12 +474,12 @@
   },
   {
     "id": "bc2847e9-5323-403f-b7cf-57fde044a957",
-    "image": "images/products/flowers.png",
-    "image1": "/images/New Project picz PDF/Flowers.pdf",
+    "image": "images/products/Vflowers.png",
+    "image1": "/images/New Project picz PDF/Vflowers.pdf",
     "name": "AI Artwork - Flowers",
     "rating": {
-      "stars": 4,
-      "count": 37
+      "stars": 4.5,
+      "count": 3157
     },
     "priceCents": 199
   },
@@ -575,7 +564,7 @@
     "id": "bc2847e9-5323-403f-b7cf-57fde044a965",
     "image": "images/products/Parrot.png",
     "image1": "/images/New Project picz PDF/Parrots.pdf",
-    "name": "AI Artwork - Parrot",
+    "name": "AI Artwork - Parrots",
     "rating": {
       "stars": 4.5,
       "count": 3157
@@ -589,7 +578,7 @@
     "name": "AI Artwork - Waterfall",
     "rating": {
       "stars": 4.5,
-      "count": 3157
+      "count": 3158
     },
     "priceCents": 199
   },

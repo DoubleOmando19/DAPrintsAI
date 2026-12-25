@@ -237,6 +237,16 @@
   ],
   "redirects": [
     {
+      "source": "/images/New Project picz PDF/:path*",
+      "destination": "/404",
+      "statusCode": 307
+    },
+    {
+      "source": "/images/New%20Project%20picz%20PDF/:path*",
+      "destination": "/404",
+      "statusCode": 307
+    },
+    {
       "source": "/apple-touch-icon-v3.png",
       "destination": "/apple-touch-icon-v5.png?t=1775791996",
       "statusCode": 302
@@ -296,5 +306,16 @@
       "destination": "/favicon-192x192-v5.png?t=1775791996",
       "statusCode": 302
     }
-  ]
+  ],
+  "functions": {
+    "api/webhook.js": {
+      "includeFiles": "images/New Project picz PDF/**"
+    },
+    "api/free-wallpaper.js": {
+      "includeFiles": "images/New Project picz PDF/**"
+    },
+    "api/subscribe.js": {
+      "includeFiles": "images/New Project picz PDF/Eagle.pdf"
+    }
+  }
 }

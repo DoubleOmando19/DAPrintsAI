@@ -1,28 +1,41 @@
 /**
- * Vercel Serverless: /api/subscribe
- * Saves subscriber to JSON database + sends welcome email via Brevo SMTP
+ * POST /api/subscribe  — Vercel Serverless
+ *
+ * Stores the subscriber through Brevo's Contacts API (when BREVO_API_KEY is
+ * configured) and sends the welcome / lead-magnet email via Brevo SMTP.
+ * Vercel's filesystem is read-only, so the old data/subscribers.json write
+ * could never work in production.
  */
 const nodemailer = require('nodemailer');
 const fs = require('fs');
 const path = require('path');
 
-const SUBSCRIBERS_FILE = path.join(process.cwd(), 'data', 'subscribers.json');
-
-function loadSubscribers() {
-  try {
-    const data = fs.readFileSync(SUBSCRIBERS_FILE, 'utf8');
-    return JSON.parse(data);
-  } catch (e) {
-    return [];
+async function saveContactToBrevo(email, tag, gift) {
+  const apiKey = process.env.BREVO_API_KEY;
+  if (!apiKey) {
+    console.warn('Subscribe: BREVO_API_KEY not configured, skipping contact storage for', email);
+    return false;
   }
-}
-
-function saveSubscribers(list) {
-  fs.writeFileSync(SUBSCRIBERS_FILE, JSON.stringify(list, null, 2), 'utf8');
+  const payload = { email, updateEnabled: true };
+  if (process.env.BREVO_LIST_ID) payload.listIds = [Number(process.env.BREVO_LIST_ID)];
+  try {
+    const response = await fetch('https://api.brevo.com/v3/contacts', {
+      method: 'POST',
+      headers: { 'api-key': apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (response.ok || response.status === 201 || response.status === 204) return true;
+    // 400 with "Contact already exist" is a normal duplicate; anything else is logged.
+    const text = await response.text();
+    if (/already exist/i.test(text)) return true;
+    console.error('Subscribe: Brevo contact error', response.status, text.slice(0, 300));
+  } catch (err) {
+    console.error('Subscribe: Brevo contact request failed:', err.message);
+  }
+  return false;
 }
 
 module.exports = async (req, res) => {
-  // CORS headers
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -30,53 +43,37 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
-    const { email, tag, gift } = req.body;
+    const { email, tag, gift } = req.body || {};
     if (!email || !/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/.test(email)) {
       return res.status(400).json({ success: false, message: 'Valid email required.' });
     }
 
-    // 1. Save to JSON database
-    const subscribers = loadSubscribers();
-    const exists = subscribers.find(s => s.email.toLowerCase() === email.toLowerCase());
-    if (!exists) {
-      subscribers.push({
-        email: email.toLowerCase(),
-        tag: tag || 'general',
-        gift: gift || '',
-        subscribedAt: new Date().toISOString(),
-        source: 'chatbot'
-      });
-      saveSubscribers(subscribers);
-      console.log('New subscriber saved:', email, 'tag:', tag);
-    } else {
-      if (tag && !exists.tag.includes(tag)) {
-        exists.tag = exists.tag + ',' + tag;
-        exists.updatedAt = new Date().toISOString();
-        saveSubscribers(subscribers);
-      }
-      console.log('Duplicate subscriber skipped email:', email, 'tag:', tag);
-      return res.status(200).json({ success: true, message: 'You are already subscribed!' });
-    }
+    // 1. Store the contact (best effort — never blocks the welcome email).
+    await saveContactToBrevo(email.toLowerCase(), tag, gift);
 
     // 2. Send welcome email via Brevo SMTP
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST || 'smtp-relay.brevo.com',
-      port: parseInt(process.env.SMTP_PORT || '587'),
+      port: parseInt(process.env.SMTP_PORT || '587', 10),
       secure: false,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS
-      }
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     });
 
     let subject = 'Welcome to DA Prints AI!';
     let body = '<h2>Welcome to DA Prints AI!</h2><p>Thank you for subscribing.</p>';
-    let emailAttachments = [];
+    const emailAttachments = [];
 
     if (tag === 'free-wallpapers') {
       subject = 'Your Free Wallpaper from DA Prints AI!';
       body = '<h2>Your Free Wallpaper Is Here!</h2><p>Thank you for joining! Here is your free digital wallpaper.</p><p>Visit <a href="https://daprintsai.live">daprintsai.live</a> to browse our full collection.</p>';
-        emailAttachments.push({ filename: "R1 AI Artwork - The Eagle.pdf", path: path.join(process.cwd(), "images", "New Project picz PDF", "Eagle.pdf"), contentType: "application/pdf" });
+      const eaglePdf = path.join(process.cwd(), 'images', 'New Project picz PDF', 'Eagle.pdf');
+      if (fs.existsSync(eaglePdf)) {
+        emailAttachments.push({
+          filename: 'R1 AI Artwork - The Eagle.pdf',
+          content: fs.readFileSync(eaglePdf),
+          contentType: 'application/pdf',
+        });
+      }
     } else if (tag === 'discount-15') {
       subject = 'Your 15% Discount Code from DA Prints AI!';
       body = '<h2>Your Exclusive Discount!</h2><p>Use code <strong>DAPRINTS15</strong> at checkout for 15% off your first order.</p><p>Shop now at <a href="https://daprintsai.live">daprintsai.live</a></p>';
@@ -97,9 +94,9 @@ module.exports = async (req, res) => {
     await transporter.sendMail({
       from: process.env.EMAIL_FROM || 'DA Prints AI <noreply@daprintsai.live>',
       to: email,
-      subject: subject,
+      subject,
       html: body,
-        attachments: emailAttachments
+      attachments: emailAttachments,
     });
 
     return res.status(200).json({ success: true, message: 'Subscribed! Check your email.' });

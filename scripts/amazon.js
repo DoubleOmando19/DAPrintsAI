@@ -9,7 +9,7 @@ products.forEach((product) => {
   productsHTML += `
     <div class="product-container">
       <div class="product-image-container">
-        <img class="product-image" src="${product.image}">
+        <img class="product-image" src="${product.image}" alt="${product.name}" loading="lazy" decoding="async">
         <div style="cursor: pointer; display: flex; font-family: copperplate; margin-top: 170px; margin-left: -240px; width: 20px; height: 10px;" title="Copyright 2025 Alcaide">C</div>
       </div>
 

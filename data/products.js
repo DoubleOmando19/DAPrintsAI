@@ -420,7 +420,7 @@ export const products = [
   {
     id: "d339adf3-e004-4c20-a120-40e8874c66cb",
     image: "images/products/Pinktree.png",
-    image1: "images/New Project picz PDF/Pinktree.pdf",
+    image1: "/images/New Project picz PDF/Pinktree.pdf",
     name: "AI Artwork - Pinktree",
     rating: {
       stars: 4.5,
@@ -503,17 +503,6 @@ export const products = [
     rating: {
       stars: 5,
       count: 679
-    },
-    priceCents: 199
-  },
-  {
-    id: "aaa65ef3-8d6f-4eb3-bc9b-a6ea49047d8f",
-    image: "images/products/Pinktree.png",
-    image1: "/images/New Project picz PDF/Pinktree.pdf",
-    name: "AI Artwork - Pinktree",
-    rating: {
-      stars: 4.5,
-      count: 1045
     },
     priceCents: 199
   },
